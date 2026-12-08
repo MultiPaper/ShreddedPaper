@@ -1,6 +1,6 @@
 --- a/ca/spottedleaf/moonrise/patches/chunk_system/scheduling/ChunkHolderManager.java
 +++ b/ca/spottedleaf/moonrise/patches/chunk_system/scheduling/ChunkHolderManager.java
-@@ -25,6 +_,11 @@
+@@ -26,6 +_,11 @@
  import com.google.gson.JsonArray;
  import com.google.gson.JsonObject;
  import com.mojang.logging.LogUtils;
@@ -12,7 +12,7 @@
  import it.unimi.dsi.fastutil.longs.Long2ByteLinkedOpenHashMap;
  import it.unimi.dsi.fastutil.longs.Long2ByteMap;
  import it.unimi.dsi.fastutil.longs.Long2IntMap;
-@@ -61,6 +_,7 @@
+@@ -62,6 +_,7 @@
  import java.util.concurrent.atomic.AtomicReference;
  import java.util.concurrent.locks.LockSupport;
  import java.util.function.Predicate;
@@ -20,7 +20,7 @@
  
  public final class ChunkHolderManager {
  
-@@ -78,7 +_,7 @@
+@@ -79,7 +_,7 @@
  
      private final ConcurrentChainedLong2ReferenceHashTable<TicketSet> tickets = ConcurrentChainedLong2ReferenceHashTable.createWithCapacity(ConcurrentChainedLong2ReferenceHashTable.defaultCapacity(), 0.25f);
      private final ConcurrentChainedLong2ReferenceHashTable<Long2IntOpenHashMap> sectionToChunkToExpireCount = new ConcurrentChainedLong2ReferenceHashTable<>();
@@ -29,7 +29,7 @@
  
      private final ConcurrentChainedLong2ReferenceHashTable<NewChunkHolder> chunkHolders = ConcurrentChainedLong2ReferenceHashTable.createWithCapacity(ConcurrentChainedLong2ReferenceHashTable.defaultCapacity(), 0.25f);
      private final ServerLevel world;
-@@ -86,6 +_,7 @@
+@@ -87,6 +_,7 @@
      private long currentTick;
  
      private final ArrayDeque<NewChunkHolder> pendingFullLoadUpdate = new ArrayDeque<>();
@@ -37,7 +37,7 @@
      private final MultiThreadedQueue<NewChunkHolder> offThreadPendingFullLoadUpdate = new MultiThreadedQueue<>();
      private final ObjectRBTreeSet<NewChunkHolder> autoSaveQueue = new ObjectRBTreeSet<>((final NewChunkHolder c1, final NewChunkHolder c2) -> {
          if (c1 == c2) {
-@@ -115,7 +_,7 @@
+@@ -116,7 +_,7 @@
          this.world = world;
          this.taskScheduler = taskScheduler;
          this.ticketLockArea = new ReentrantAreaLock(taskScheduler.getChunkSystemLockShift());
@@ -46,7 +46,7 @@
      }
  
      public boolean processTicketUpdates(final int chunkX, final int chunkZ) {
-@@ -231,9 +_,9 @@
+@@ -232,9 +_,9 @@
      }
  
      void ensureInAutosave(final NewChunkHolder holder) {
@@ -58,7 +58,7 @@
          }
      }
  
-@@ -242,30 +_,37 @@
+@@ -243,30 +_,37 @@
          final long currentTick = this.currentTick;
          final long maxSaveTime = currentTick - Math.max(1L, PlatformHooks.get().configAutoSaveInterval(this.world));
          final int maxToSave = PlatformHooks.get().configMaxAutoSavePerTick(this.world);
@@ -102,7 +102,7 @@
      }
  
      public void saveAllChunks(final boolean flush, final boolean shutdown, final boolean logProgress,
-@@ -306,7 +_,23 @@
+@@ -307,7 +_,23 @@
          for (int i = 0, len = holders.size(); i < len; ++i) {
              final NewChunkHolder holder = holders.get(i);
              try {
@@ -127,7 +127,7 @@
                  if (saveStat != null) {
                      if (saveStat.savedChunk()) {
                          ++savedChunk;
-@@ -819,13 +_,13 @@
+@@ -820,13 +_,13 @@
          if (removeDelay == NO_TIMEOUT_MARKER) {
              return false;
          }
@@ -143,7 +143,7 @@
  
          final int sectionShift = ((ChunkSystemServerLevel)this.world).moonrise$getRegionChunkShift();
  
-@@ -1168,6 +_,16 @@
+@@ -1169,6 +_,16 @@
          if (changedFullStatus.isEmpty()) {
              return;
          }
@@ -160,7 +160,7 @@
          if (!TickThread.isTickThread()) {
              // These will be handled on the next ServerChunkCache$MainThreadExecutor#pollTask, as it runs the distance manager update
              // which will invoke processTicketUpdates
-@@ -1182,98 +_,117 @@
+@@ -1183,98 +_,117 @@
  
      private void removeChunkHolder(final NewChunkHolder holder) {
          holder.onUnload();
@@ -344,7 +344,7 @@
  
                      // run stage 1
                      for (int i = 0, len = stage1.size(); i < len; ++i) {
-@@ -1338,10 +_,12 @@
+@@ -1339,10 +_,12 @@
  
              processedCount += stage1.size();
  
@@ -361,7 +361,7 @@
      }
  
      public enum TicketOperationType {
-@@ -1583,7 +_,7 @@
+@@ -1584,7 +_,7 @@
      public JsonObject getDebugJson() {
          final JsonObject ret = new JsonObject();
  

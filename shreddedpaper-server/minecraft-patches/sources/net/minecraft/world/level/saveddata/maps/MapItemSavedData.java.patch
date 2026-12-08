@@ -16,7 +16,7 @@
      private final org.bukkit.craftbukkit.map.RenderData vanillaRender = new org.bukkit.craftbukkit.map.RenderData(); // Paper - Use Vanilla map renderer when possible
      public final List<MapItemSavedData.HoldingPlayer> carriedBy = Lists.newArrayList();
      public final Map<Player, MapItemSavedData.HoldingPlayer> carriedByPlayers = Maps.newHashMap();
-@@ -178,7 +_,7 @@
+@@ -179,7 +_,7 @@
          return new MapItemSavedData(0, 0, scale, false, false, isLocked, dimension);
      }
  
@@ -25,16 +25,57 @@
          MapItemSavedData result = new MapItemSavedData(
              this.centerX, this.centerZ, this.scale, this.trackingPosition, this.unlimitedTracking, true, this.dimension
          );
-@@ -198,7 +_,7 @@
-         return stack -> stack == mapStack || stack.is(mapStack.getItem()) && Objects.equals(mapId, stack.get(DataComponents.MAP_ID));
+@@ -212,7 +_,7 @@
      }
  
--    public void tickCarriedBy(final Player tickingPlayer, final ItemStack itemStack, final @Nullable ItemFrame placedInFrame) {
-+    public synchronized void tickCarriedBy(final Player tickingPlayer, final ItemStack itemStack, final @Nullable ItemFrame placedInFrame) { // ShreddedPaper - thread-safe
-         if (!this.carriedByPlayers.containsKey(tickingPlayer)) {
-             MapItemSavedData.HoldingPlayer holdingPlayer = new MapItemSavedData.HoldingPlayer(tickingPlayer);
-             this.carriedByPlayers.put(tickingPlayer, holdingPlayer);
-@@ -398,7 +_,7 @@
+     // Paper start - Rework map holder tracking - frames use tickFrame; only update the ticking player, the map is in their inventory since it is ticked from there
+-    public void tickCarriedBy(final Player tickingPlayer, final ItemStack itemStack) {
++    public synchronized void tickCarriedBy(final Player tickingPlayer, final ItemStack itemStack) { // ShreddedPaper - thread-safe
+         final MapItemSavedData.HoldingPlayer holdingPlayer = this.getOrCreateHolder(tickingPlayer);
+         if (!holdingPlayer.inInventory) {
+             holdingPlayer.inInventory = true;
+@@ -238,7 +_,7 @@
+     }
+ 
+     // Frame logic split from tickCarriedBy, runs once per frame instead of once per viewer
+-    public void tickFrame(final ItemFrame placedInFrame, final ItemStack itemStack) {
++    public synchronized void tickFrame(final ItemFrame placedInFrame, final ItemStack itemStack) { // ShreddedPaper - thread-safe
+         final Level level = placedInFrame.level();
+         if (this.trackingPosition) {
+         // Paper end - Rework map holder tracking
+@@ -316,7 +_,7 @@
+ 
+     // Called for each of the player's inventoryMaps after their inventory and equipment were ticked:
+     // the map has left their inventory if it was not ticked since the last check. Returns whether it is still in their inventory.
+-    public boolean checkStillInInventory(final Player player) {
++    public synchronized boolean checkStillInInventory(final Player player) { // ShreddedPaper - thread-safe
+         final MapItemSavedData.HoldingPlayer holdingPlayer = this.carriedByPlayers.get(player);
+         if (holdingPlayer == null || !holdingPlayer.inInventory) {
+             return false;
+@@ -329,11 +_,11 @@
+         return false;
+     }
+ 
+-    public void addFrameViewer(final Player player, final int frameId) {
++    public synchronized void addFrameViewer(final Player player, final int frameId) { // ShreddedPaper - thread-safe
+         this.getOrCreateHolder(player).viewedFrames.add(frameId);
+     }
+ 
+-    public void removeFrameViewer(final Player player, final int frameId) {
++    public synchronized void removeFrameViewer(final Player player, final int frameId) { // ShreddedPaper - thread-safe
+         final MapItemSavedData.HoldingPlayer holdingPlayer = this.carriedByPlayers.get(player);
+         if (holdingPlayer != null && holdingPlayer.viewedFrames.remove(frameId)) {
+             this.removeHolderIfUnused(holdingPlayer);
+@@ -341,7 +_,7 @@
+     }
+ 
+     // Called when the player is removed from the world
+-    public void removeHolder(final Player player) {
++    public synchronized void removeHolder(final Player player) {// ShreddedPaper - thread-safe
+         final MapItemSavedData.HoldingPlayer holdingPlayer = this.carriedByPlayers.remove(player);
+         player.subscribedMaps.remove(this);
+         player.inventoryMaps.remove(this);
+@@ -491,7 +_,7 @@
          }
      }
  
@@ -43,7 +84,34 @@
          MapItemSavedData.HoldingPlayer holdingPlayer = this.carriedByPlayers.get(player);
          return holdingPlayer == null ? null : holdingPlayer.nextUpdatePacket(id);
      }
-@@ -502,7 +_,7 @@
+@@ -518,7 +_,7 @@
+         throw new UnsupportedOperationException("Holders are managed by inventory ticking and item frame tracking"); // Paper - Rework map holder tracking
+     }
+ 
+-    public boolean toggleBanner(final LevelAccessor level, final BlockPos pos) {
++    public synchronized boolean toggleBanner(final LevelAccessor level, final BlockPos pos) { // ShreddedPaper - thread-safe
+         double xPos = pos.getX() + 0.5;
+         double zPos = pos.getZ() + 0.5;
+         int scale = 1 << this.scale;
+@@ -548,7 +_,7 @@
+         return false;
+     }
+ 
+-    public void checkBanners(final BlockGetter level, final int x, final int z) {
++    public synchronized void checkBanners(final BlockGetter level, final int x, final int z) { // ShreddedPaper - thread-safe
+         Iterator<MapBanner> iterator = this.bannerMarkers.values().iterator();
+ 
+         while (iterator.hasNext()) {
+@@ -568,7 +_,7 @@
+         return this.bannerMarkers.values();
+     }
+ 
+-    public void removedFromFrame(final BlockPos pos, final int entityID) {
++    public synchronized void removedFromFrame(final BlockPos pos, final int entityID) { // ShreddedPaper - thread-safe
+         this.removeDecoration(getFrameKey(entityID));
+         this.frameMarkers.remove(MapFrame.frameId(pos));
+         this.setDirty();
+@@ -589,7 +_,7 @@
          this.setColorsDirty(x, y);
      }
  

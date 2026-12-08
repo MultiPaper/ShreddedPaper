@@ -1,11 +1,11 @@
 --- a/net/minecraft/world/entity/LivingEntity.java
 +++ b/net/minecraft/world/entity/LivingEntity.java
-@@ -470,7 +_,7 @@
-                     if (damagePerBlock > 0.0) {
-                         // Purpur start - Add option to teleport to spawn if outside world border
-                         if (this.level().purpurConfig.teleportIfOutsideBorder && this instanceof ServerPlayer serverPlayer) {
--                            serverPlayer.teleport(org.bukkit.craftbukkit.util.CraftLocation.toBukkit(this.level().getLevelData().getRespawnData().pos(), this.level()));
-+                            serverPlayer.getBukkitEntity().teleportAsync(org.bukkit.craftbukkit.util.CraftLocation.toBukkit(this.level().getLevelData().getRespawnData().pos(), this.level())); // ShreddedPaper - use teleportAsync
+@@ -473,7 +_,7 @@
+                             ServerLevel respawnLevel = serverPlayer.level().getServer().findRespawnDimension();
+                             net.minecraft.world.level.storage.LevelData.RespawnData respawnData = respawnLevel.getRespawnData();
+                             Vec3 spawnPos = Vec3.atBottomCenterOf(serverPlayer.adjustSpawnLocation(respawnLevel, respawnData.pos()));
+-                            serverPlayer.teleport(new org.bukkit.Location(respawnLevel.getWorld(), spawnPos.x, spawnPos.y, spawnPos.z, respawnData.yaw(), respawnData.pitch()));
++                            serverPlayer.getBukkitEntity().teleportAsync(new org.bukkit.Location(respawnLevel.getWorld(), spawnPos.x, spawnPos.y, spawnPos.z, respawnData.yaw(), respawnData.pitch())); // ShreddedPaper - use teleportAsync
                              return;
                          }
                          // Purpur end - Add option to teleport to spawn if outside world border

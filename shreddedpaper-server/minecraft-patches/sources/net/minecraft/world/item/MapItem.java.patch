@@ -8,7 +8,7 @@
          if (level.dimension() == data.dimension && player instanceof Player player2) {
              int scale = 1 << data.scale;
              int centerX = data.centerX;
-@@ -200,6 +_,7 @@
+@@ -201,6 +_,7 @@
                  }
              }
          }
@@ -16,7 +16,7 @@
      }
  
      private BlockState getCorrectStateForFluidBlock(final Level level, final BlockState state, final BlockPos pos) {
-@@ -214,6 +_,7 @@
+@@ -215,6 +_,7 @@
      public static void renderBiomePreviewMap(final ServerLevel level, final ItemStack mapItemStack) {
          MapItemSavedData data = getSavedData(mapItemStack, level);
          if (data != null) {
@@ -24,7 +24,7 @@
              data.isExplorerMap = true; // Purpur - Explorer Map API
              if (level.dimension() == data.dimension) {
                  int scale = 1 << data.scale;
-@@ -285,6 +_,7 @@
+@@ -286,6 +_,7 @@
                      }
                  }
              }

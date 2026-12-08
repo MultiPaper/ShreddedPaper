@@ -1,22 +1,21 @@
 --- a/net/minecraft/server/level/ServerEntity.java
 +++ b/net/minecraft/server/level/ServerEntity.java
-@@ -133,6 +_,7 @@
+@@ -138,12 +_,14 @@
                  MapId id = frame.cachedMapId; // Paper - Perf: Cache map ids on item frames
                  MapItemSavedData data = MapItem.getSavedData(id, this.level);
                  if (data != null) {
 +                    synchronized (data) { // ShreddedPaper - thread-safe
-                     for (final net.minecraft.server.network.ServerPlayerConnection connection : this.trackedPlayers) { // Paper
-                         final ServerPlayer player = connection.getPlayer(); // Paper
-                         data.tickCarriedBy(player, itemStack, frame);
-@@ -141,6 +_,7 @@
-                             player.connection.send(packet);
-                         }
+                     // Paper start - Rework map holder tracking - tick the frame once, then update its viewers
+                     data.tickFrame(frame, itemStack);
+                     for (final ServerPlayer player : this.mapFrameViewers) {
+                         this.addFrameMapViewer(player, id, data);
                      }
+                     // Paper end - Rework map holder tracking
 +                    } // ShreddedPaper - thread-safe
                  }
              }
  
-@@ -393,7 +_,7 @@
+@@ -450,7 +_,7 @@
              if (!slots.isEmpty()) {
                  broadcast.accept(new ClientboundSetEquipmentPacket(this.entity.getId(), slots, true)); // Paper - data sanitization
              }

@@ -9,15 +9,6 @@
  import net.minecraft.SharedConstants;
  import net.minecraft.core.HolderLookup;
  import net.minecraft.nbt.CompoundTag;
-@@ -40,7 +_,7 @@
- 
- public class SavedDataStorage implements AutoCloseable {
-     private static final Logger LOGGER = LogUtils.getLogger();
--    public final Map<SavedDataType<?>, Optional<SavedData>> cache = new HashMap<>();
-+    public final Map<SavedDataType<?>, Optional<SavedData>> cache = new ConcurrentHashMap<>(); // ShreddedPaper - thread-safe
-     private final DataFixer fixerUpper;
-     private final HolderLookup.Provider registries;
-     private final Path dataFolder;
 @@ -63,24 +_,35 @@
      }
  

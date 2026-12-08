@@ -58,7 +58,7 @@
  
                      if (this.shouldCheckPlayerMovement(isFallFlying)) {
                          float metersPerTick = isFallFlying ? 300.0F : 100.0F;
-@@ -2389,7 +_,9 @@
+@@ -2391,7 +_,9 @@
              for (ServerLevel level : this.server.getAllLevels()) {
                  Entity entity = packet.getEntity(level);
                  if (entity != null) {
@@ -68,15 +68,14 @@
                      return;
                  }
              }
-@@ -2406,12 +_,15 @@
+@@ -2408,11 +_,14 @@
  
      @Override
      public void onDisconnect(final DisconnectionDetails details) {
 +        final Consumer<Entity> runOnPlayersThread = e -> { // ShreddedPaper - run on player's thread
          LOGGER.info("{} lost connection: {}", this.player.getPlainTextName(), details.reason().getString());
          // Paper start - Fix kick event leave message not being sent
-         final net.kyori.adventure.text.Component quitMessage = details.quitMessage().map(io.papermc.paper.adventure.PaperAdventure::asAdventure).orElse(null);
-         if (!this.waitingForSwitchToConfig) this.removePlayerFromWorld(quitMessage); // Paper - Don't remove player twice when disconnected during config switch
+         if (!this.waitingForSwitchToConfig) this.removePlayerFromWorld(details); // Paper - Don't remove player twice when disconnected during config switch
          // Paper end - Fix kick event leave message not being sent
          super.onDisconnect(details);
 +        }; // ShreddedPaper - run on player's thread
@@ -84,7 +83,7 @@
      }
  
      private void removePlayerFromWorld() {
-@@ -2671,7 +_,7 @@
+@@ -2683,7 +_,7 @@
              this.player.resetLastActionTime();
              // CraftBukkit start
              if (sync) {
@@ -93,7 +92,7 @@
              } else {
                  chatHandler.run();
              }
-@@ -3134,22 +_,26 @@
+@@ -3146,22 +_,26 @@
          switch (action) {
              case PERFORM_RESPAWN:
                  if (this.player.wonGame) {
@@ -122,7 +121,7 @@
                  }
                  break;
              case REQUEST_STATS:
-@@ -3692,7 +_,7 @@
+@@ -3704,7 +_,7 @@
          };
          List<String> lines = packet.lines().stream().map(lineLimiter).map(ChatFormatting::stripFormatting).collect(Collectors.toList());
          // Paper end - limit client sign length
@@ -131,7 +130,7 @@
      }
  
      private void updateSignText(final ServerboundSignUpdatePacket packet, final List<FilteredText> lines) {
-@@ -3700,7 +_,7 @@
+@@ -3712,7 +_,7 @@
          this.player.resetLastActionTime();
          ServerLevel level = this.player.level();
          BlockPos pos = packet.pos();
@@ -140,7 +139,7 @@
              // Paper start - Add API for client-side signs
              if (!new io.papermc.paper.event.packet.UncheckedSignChangeEvent(
                  this.player.getBukkitEntity(),
-@@ -3956,7 +_,7 @@
+@@ -3968,7 +_,7 @@
  
      @Override
      public void disconnectAsync(final net.minecraft.network.DisconnectionDetails disconnectionInfo) {
