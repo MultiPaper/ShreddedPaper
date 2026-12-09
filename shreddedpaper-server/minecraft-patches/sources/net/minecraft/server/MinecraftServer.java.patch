@@ -203,11 +203,12 @@
          profiler.popPush("players");
          this.playerList.tick();
          profiler.popPush("debugSubscribers");
-@@ -1868,6 +_,7 @@
+@@ -1868,6 +_,8 @@
  
          for (ServerPlayer player : this.playerList.getPlayers()) {
              player.connection.chunkSender.sendNextChunks(player);
-+            player.connection.keepConnectionAlive(); // ShreddedPaper - send the ping packet right before flushing
++            if (!player.connection.connection.handleConnectionDisconnectOnNextTick) // ShreddedPaper - skip connections already being disconnected, as ServerConnectionListener does
++                player.connection.keepConnectionAlive(); // ShreddedPaper - send the ping packet right before flushing
              player.connection.resumeFlushing();
          }
  
