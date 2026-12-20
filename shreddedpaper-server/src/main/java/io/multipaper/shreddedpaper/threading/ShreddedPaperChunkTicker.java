@@ -117,6 +117,8 @@ public class ShreddedPaperChunkTicker {
 
             while (region.getInternalTaskQueue().executeTask()) ;
 
+            while (region.processSinglePacket()) ;
+
             level.moonrise$getChunkTaskScheduler().chunkHolderManager.processUnloads(region);
 
             region.forEachTickingEntity(entity -> {
@@ -201,6 +203,16 @@ public class ShreddedPaperChunkTicker {
             }
         }
         return false;
+    }
+
+    public static void pollPackets(final MinecraftServer server) {
+        for (ServerLevel level : server.getAllLevels()) {
+            level.getChunkSource().tickingRegions.forEachWithPacketToProcess(region -> {
+                level.chunkScheduler.getRegionLocker().tryLockNow(region.getRegionPos(), () -> {
+                    while (region.processSinglePacket()) ;
+                });
+            });
+        }
     }
 
 }

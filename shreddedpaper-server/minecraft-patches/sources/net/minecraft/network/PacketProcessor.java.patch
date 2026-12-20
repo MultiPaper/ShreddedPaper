@@ -1,0 +1,33 @@
+--- a/net/minecraft/network/PacketProcessor.java
++++ b/net/minecraft/network/PacketProcessor.java
+@@ -7,12 +_,13 @@
+ import net.minecraft.ReportedException;
+ import net.minecraft.network.protocol.Packet;
+ import net.minecraft.network.protocol.PacketUtils;
++import net.minecraft.server.RunningOnDifferentThreadException;
+ import org.slf4j.Logger;
+ 
+ public class PacketProcessor implements AutoCloseable {
+     private static final Logger LOGGER = LogUtils.getLogger();
+     private final Queue<PacketProcessor.ListenerAndPacket<?>> packetsToBeHandled = Queues.newConcurrentLinkedQueue();
+-    private final Thread runningThread;
++    public final Thread runningThread; // ShreddedPaper - make public
+     private boolean closed;
+ 
+     public PacketProcessor(final Thread runningThread) {
+@@ -88,13 +_,14 @@
+     }
+     // Paper end - detailed watchdog information
+ 
+-    private record ListenerAndPacket<T extends PacketListener>(T listener, Packet<T> packet) {
++    public record ListenerAndPacket<T extends PacketListener>(T listener, Packet<T> packet) { // ShreddedPaper - make public
+         public void handle() {
+             packetProcessing.push(this.listener); // Paper - detailed watchdog information
+             try { // Paper - detailed watchdog information
+             if (this.listener.shouldHandleMessage(this.packet)) {
+                 try {
+                     this.packet.handle(this.listener);
++                } catch (RunningOnDifferentThreadException e) { // ShreddedPaper - ignore this one
+                 } catch (Exception e) {
+                     if (e instanceof ReportedException re && re.getCause() instanceof OutOfMemoryError) {
+                         throw PacketUtils.makeReportedException(e, this.packet, this.listener);

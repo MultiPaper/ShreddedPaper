@@ -7,11 +7,12 @@
  import com.google.common.base.Splitter;
  import com.google.common.collect.ImmutableList;
  import com.google.common.collect.Lists;
-@@ -10,6 +_,9 @@
+@@ -10,6 +_,10 @@
  import com.mojang.jtracy.DiscontinuousFrame;
  import com.mojang.jtracy.TracyClient;
  import com.mojang.logging.LogUtils;
 +import io.multipaper.shreddedpaper.ShreddedPaper;
++import io.multipaper.shreddedpaper.threading.ShreddedPaperChunkTicker;
 +import io.multipaper.shreddedpaper.threading.ShreddedPaperPlayerTicker;
 +import io.multipaper.shreddedpaper.threading.ShreddedPaperTickThread;
  import it.unimi.dsi.fastutil.objects.ObjectArrayList;

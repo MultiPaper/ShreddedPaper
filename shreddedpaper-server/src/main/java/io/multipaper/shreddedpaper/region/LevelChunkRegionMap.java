@@ -76,6 +76,16 @@ public class LevelChunkRegionMap {
         regionsCopy.forEach(consumer);
     }
 
+    public void forEachWithPacketToProcess(final Consumer<LevelChunkRegion> consumer) {
+        final List<LevelChunkRegion> regionsCopy = new ArrayList<>();
+        this.regionsLock.read(() -> this.regions.values().forEach(region -> {
+            if (region.hasPacketsToProcess()) {
+                regionsCopy.add(region);
+            }
+        }));
+        regionsCopy.forEach(consumer);
+    }
+
     public void addTickingEntity(Entity entity) {
         if (entity.previousTickingChunkPosRegion != null) {
             throw new IllegalStateException("Entity has already been added to a ticking list " + entity);

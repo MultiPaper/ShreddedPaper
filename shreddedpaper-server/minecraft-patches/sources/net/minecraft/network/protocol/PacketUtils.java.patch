@@ -1,44 +1,46 @@
 --- a/net/minecraft/network/protocol/PacketUtils.java
 +++ b/net/minecraft/network/protocol/PacketUtils.java
-@@ -1,6 +_,8 @@
+@@ -1,6 +_,10 @@
  package net.minecraft.network.protocol;
  
 +import ca.spottedleaf.moonrise.common.util.TickThread;
  import com.mojang.logging.LogUtils;
 +import io.multipaper.shreddedpaper.ShreddedPaper;
++import io.multipaper.shreddedpaper.region.LevelChunkRegion;
++import io.multipaper.shreddedpaper.region.RegionPos;
  import net.minecraft.CrashReport;
  import net.minecraft.CrashReportCategory;
  import net.minecraft.ReportedException;
-@@ -8,6 +_,8 @@
+@@ -8,9 +_,14 @@
  import net.minecraft.network.PacketProcessor;
  import net.minecraft.server.RunningOnDifferentThreadException;
  import net.minecraft.server.level.ServerLevel;
 +import net.minecraft.server.network.ServerCommonPacketListenerImpl;
 +import net.minecraft.server.network.ServerGamePacketListenerImpl;
++import net.minecraft.world.level.ChunkPos;
  import org.jspecify.annotations.Nullable;
  import org.slf4j.Logger;
  
-@@ -19,6 +_,26 @@
++import java.util.concurrent.locks.LockSupport;
++
+ public class PacketUtils {
+     private static final Logger LOGGER = LogUtils.getLogger();
+ 
+@@ -19,6 +_,20 @@
      }
  
      public static <T extends PacketListener> void ensureRunningOnSameThread(final Packet<T> packet, final T listener, final PacketProcessor packetProcessor) throws RunningOnDifferentThreadException {
 +        // ShreddedPaper start - run on player's thread
 +        if (listener instanceof ServerGamePacketListenerImpl gamePacketListener) {
 +            if (TickThread.isTickThreadFor(gamePacketListener.player)) return;
-+            ShreddedPaper.runSync(gamePacketListener.player, () -> {
-+                if (listener.shouldHandleMessage(packet)) {
-+                    try {
-+                        packet.handle(listener);
-+                    } catch (Exception var3) {
-+                        if (var3 instanceof ReportedException reportedException && reportedException.getCause() instanceof OutOfMemoryError) {
-+                            throw PacketUtils.makeReportedException(var3, packet, listener);
-+                        }
-+                        listener.onPacketError(packet, var3);
-+                    }
-+                } else {
-+                    LOGGER.debug("Ignoring packet due to disconnection: {}", packet);
-+                }
-+            });
++
++            final LevelChunkRegion region = gamePacketListener.player.level().getChunkSource().tickingRegions
++                    .getOrCreate(RegionPos.forBlockPos(gamePacketListener.player.blockPosition()));
++            final boolean wasEmpty = region.hasPacketsToProcess();
++            region.addPacketToProcess(listener, packet);
++            if (wasEmpty) {
++                LockSupport.unpark(packetProcessor.runningThread);
++            }
 +            throw RunningOnDifferentThreadException.RUNNING_ON_DIFFERENT_THREAD;
 +        }
 +        // ShreddedPaper end - run on player's thread

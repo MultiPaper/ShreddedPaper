@@ -8,6 +8,9 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ReferenceArrayList;
+import net.minecraft.network.PacketListener;
+import net.minecraft.network.PacketProcessor;
+import net.minecraft.network.protocol.Packet;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -22,6 +25,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.function.Consumer;
@@ -43,6 +47,7 @@ public class LevelChunkRegion {
     public final List<TickingBlockEntity> pendingBlockEntityTickers = new ReferenceArrayList<>();
     private final ObjectOpenHashSet<Mob> navigatingMobs = new ObjectOpenHashSet<>();
     private final ObjectLinkedOpenHashSet<BlockEventData> blockEvents = new ObjectLinkedOpenHashSet<>();
+    private final Queue<PacketProcessor.ListenerAndPacket<?>> packets = new ConcurrentLinkedQueue<>();
     private volatile long lastAccessTick;
     public ArrayDeque<RedstoneTorchBlock.Toggle> redstoneUpdateInfos;
 
@@ -215,6 +220,24 @@ public class LevelChunkRegion {
         this.blockEvents.removeIf(predicate);
     }
 
+    public boolean hasPacketsToProcess() {
+        return !this.packets.isEmpty();
+    }
+
+    public <T extends PacketListener> void addPacketToProcess(final T listener, final Packet<T> packet) {
+        this.packets.add(new PacketProcessor.ListenerAndPacket<>(listener, packet));
+    }
+
+    public boolean processSinglePacket() {
+        final PacketProcessor.ListenerAndPacket<?> task = this.packets.poll();
+        if (task == null) {
+            return false;
+        }
+
+        task.handle();
+        return true;
+    }
+
     public boolean isEmpty() {
         return this.lastAccessTick < this.level.getGameTime() - 20
                 && levelChunks.isEmpty()
@@ -229,6 +252,7 @@ public class LevelChunkRegion {
                 && trackedEntities.isEmpty()
                 && navigatingMobs.isEmpty()
                 && blockEvents.isEmpty()
+                && packets.isEmpty()
                 ;
     }
 }
