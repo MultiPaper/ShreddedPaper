@@ -23,6 +23,7 @@ import org.slf4j.Logger;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.BooleanSupplier;
 
 public class ShreddedPaperChunkTicker {
 
@@ -205,9 +206,11 @@ public class ShreddedPaperChunkTicker {
         return false;
     }
 
-    public static void pollPackets(final MinecraftServer server) {
+    public static void pollPackets(final MinecraftServer server, final BooleanSupplier hasTime) {
         for (ServerLevel level : server.getAllLevels()) {
+            if (!hasTime.getAsBoolean()) return;
             level.getChunkSource().tickingRegions.forEachWithPacketToProcess(region -> {
+                if (!hasTime.getAsBoolean()) return;
                 level.chunkScheduler.getRegionLocker().tryLockNow(region.getRegionPos(), () -> {
                     while (region.processSinglePacket()) ;
                 });

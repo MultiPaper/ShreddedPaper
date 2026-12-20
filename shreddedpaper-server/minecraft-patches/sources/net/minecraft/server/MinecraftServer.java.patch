@@ -89,7 +89,7 @@
  
                  // execute tasks while there are tasks and there is time left
                  while (this.pollTask() && (Util.getNanos() - deadline < 0L));
-+                if ((Util.getNanos() - deadline < 0L)) ShreddedPaperChunkTicker.pollPackets(this); // ShreddedPaper - poll packets between ticks
++                ShreddedPaperChunkTicker.pollPackets(this, () -> Util.getNanos() - deadline < 0L); // ShreddedPaper - poll packets between ticks
  
                  final long now = Util.getNanos();
  
