@@ -1,5 +1,14 @@
 --- a/net/minecraft/world/level/NaturalSpawner.java
 +++ b/net/minecraft/world/level/NaturalSpawner.java
+@@ -1,6 +_,8 @@
+ package net.minecraft.world.level;
+ 
+ import com.mojang.logging.LogUtils;
++import io.multipaper.shreddedpaper.region.RegionPos;
++import io.multipaper.shreddedpaper.threading.ShreddedPaperSpawnState;
+ import it.unimi.dsi.fastutil.objects.Object2IntMap;
+ import it.unimi.dsi.fastutil.objects.Object2IntMaps;
+ import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 @@ -175,7 +_,9 @@
                  if (inRange != null) {
                      final net.minecraft.server.level.ServerPlayer[] backingSet = inRange.getRawDataUnchecked();
@@ -27,3 +36,11 @@
              final int spawnableChunkCount,
              final Object2IntOpenHashMap<MobCategory> mobCategoryCounts,
              final PotentialCalculator spawnPotential,
+@@ -640,6 +_,7 @@
+                 this.lastCharge = 0.0;
+                 return true;
+             } else {
++                if (this instanceof ShreddedPaperSpawnState shreddedSpawnState) shreddedSpawnState.tickPotentialCharge(RegionPos.forBlockPos(testPos)); // ShreddedPaper - lazily calculate potential charges as needed
+                 double charge = mobSpawnCost.charge();
+                 this.lastCharge = charge;
+                 double energyChange = this.spawnPotential.getPotentialEnergyChange(testPos, charge);

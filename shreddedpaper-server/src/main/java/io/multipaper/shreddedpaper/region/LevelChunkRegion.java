@@ -30,6 +30,7 @@ import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -51,7 +52,8 @@ public class LevelChunkRegion {
     private final ObjectOpenHashSet<Mob> navigatingMobs = new ObjectOpenHashSet<>();
     private final ObjectLinkedOpenHashSet<BlockEventData> blockEvents = new ObjectLinkedOpenHashSet<>();
     private final AtomicBoolean hasPacketsToProcess = new AtomicBoolean(false);
-    private int lastSpawningTick = -1;
+    private final AtomicInteger lastPerPlayerSpawnTick = new AtomicInteger(-1);
+    private final AtomicInteger lastPotentialChargeTick = new AtomicInteger(-1);
     private volatile long lastAccessTick;
     public ArrayDeque<RedstoneTorchBlock.Toggle> redstoneUpdateInfos;
 
@@ -261,12 +263,14 @@ public class LevelChunkRegion {
         }
     }
 
-    public boolean shouldTickSpawning(final int currentTick) {
-        if (currentTick != this.lastSpawningTick) {
-            this.lastSpawningTick = currentTick;
-            return true;
-        }
-        return false;
+    public boolean shouldTickPerPlayerSpawns() {
+        final int currentTick = this.level.getServer().getTickCount();
+        return this.lastPerPlayerSpawnTick.getAndSet(currentTick) != currentTick;
+    }
+
+    public boolean shouldTickPotentialCharges() {
+        final int currentTick = this.level.getServer().getTickCount();
+        return this.lastPotentialChargeTick.getAndSet(currentTick) != currentTick;
     }
 
     public boolean isEmpty() {
