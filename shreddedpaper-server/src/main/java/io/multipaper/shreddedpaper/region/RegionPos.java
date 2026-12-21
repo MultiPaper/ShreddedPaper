@@ -131,6 +131,14 @@ public class RegionPos {
         return getLowerChunkZ() + REGION_SIZE - 1;
     }
 
+    public RegionPos add(final int regionX, final int regionZ) {
+        if (regionX == 0 && regionZ == 0) {
+            return this;
+        } else {
+            return new RegionPos(this.x + regionX, this.z + regionZ);
+        }
+    }
+
     @Override
     public int hashCode() {
         return ChunkPos.hash(this.x, this.z);

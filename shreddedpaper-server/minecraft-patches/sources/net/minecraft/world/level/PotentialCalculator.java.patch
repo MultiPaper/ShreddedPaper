@@ -1,14 +1,14 @@
 --- a/net/minecraft/world/level/PotentialCalculator.java
 +++ b/net/minecraft/world/level/PotentialCalculator.java
-@@ -9,7 +_,7 @@
+@@ -7,7 +_,7 @@
+ public class PotentialCalculator {
+     private final List<PotentialCalculator.PointCharge> charges = Lists.newArrayList();
  
-     public void addCharge(final BlockPos pos, final double charge) {
+-    public void addCharge(final BlockPos pos, final double charge) {
++    public synchronized void addCharge(final BlockPos pos, final double charge) { // ShreddedPaper - synchronized
          if (charge != 0.0) {
--            this.charges.add(new PotentialCalculator.PointCharge(pos, charge));
-+            this.charges.add(new PotentialCalculator.PointCharge(pos, charge)); // ShreddedPaper - doesn't need a lock, if a value isn't added it's not a big deal
+             this.charges.add(new PotentialCalculator.PointCharge(pos, charge));
          }
-     }
- 
 @@ -20,8 +_,8 @@
  
          double potentialChange = 0.0;

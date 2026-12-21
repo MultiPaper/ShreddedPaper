@@ -48,6 +48,7 @@ public class LevelChunkRegion {
     private final ObjectOpenHashSet<Mob> navigatingMobs = new ObjectOpenHashSet<>();
     private final ObjectLinkedOpenHashSet<BlockEventData> blockEvents = new ObjectLinkedOpenHashSet<>();
     private final Queue<PacketProcessor.ListenerAndPacket<?>> packets = new ConcurrentLinkedQueue<>();
+    private int lastSpawningTick = -1;
     private volatile long lastAccessTick;
     public ArrayDeque<RedstoneTorchBlock.Toggle> redstoneUpdateInfos;
 
@@ -236,6 +237,14 @@ public class LevelChunkRegion {
 
         task.handle();
         return true;
+    }
+
+    public boolean shouldTickSpawning(final int currentTick) {
+        if (currentTick != this.lastSpawningTick) {
+            this.lastSpawningTick = currentTick;
+            return true;
+        }
+        return false;
     }
 
     public boolean isEmpty() {

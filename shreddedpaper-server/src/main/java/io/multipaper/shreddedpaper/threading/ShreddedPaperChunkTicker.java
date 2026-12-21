@@ -120,6 +120,8 @@ public class ShreddedPaperChunkTicker {
 
             while (region.processSinglePacket()) ;
 
+            if (spawnState instanceof ShreddedPaperSpawnState shreddedSpawnState) shreddedSpawnState.tick(region.getRegionPos());
+
             level.moonrise$getChunkTaskScheduler().chunkHolderManager.processUnloads(region);
 
             region.forEachTickingEntity(entity -> {

@@ -10,3 +10,20 @@
                      }
                  }
  
+@@ -611,14 +_,14 @@
+     public static class SpawnState {
+         private final int spawnableChunkCount;
+         private final Object2IntOpenHashMap<MobCategory> mobCategoryCounts;
+-        private final PotentialCalculator spawnPotential;
++        protected final PotentialCalculator spawnPotential; // ShreddedPaper - protected
+         private final Object2IntMap<MobCategory> unmodifiableMobCategoryCounts;
+         private final LocalMobCapCalculator localMobCapCalculator;
+         private @Nullable BlockPos lastCheckedPos;
+         private @Nullable EntityType<?> lastCheckedType;
+         private double lastCharge;
+ 
+-        private SpawnState(
++        protected SpawnState( // ShreddedPaper - protected
+             final int spawnableChunkCount,
+             final Object2IntOpenHashMap<MobCategory> mobCategoryCounts,
+             final PotentialCalculator spawnPotential,

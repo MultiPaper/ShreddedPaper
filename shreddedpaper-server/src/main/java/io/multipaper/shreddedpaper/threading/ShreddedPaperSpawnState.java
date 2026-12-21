@@ -1,0 +1,76 @@
+package io.multipaper.shreddedpaper.threading;
+
+import io.multipaper.shreddedpaper.ShreddedPaper;
+import io.multipaper.shreddedpaper.region.LevelChunkRegion;
+import io.multipaper.shreddedpaper.region.RegionPos;
+import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.attribute.EnvironmentAttributes;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.NaturalSpawner;
+import net.minecraft.world.level.PotentialCalculator;
+import net.minecraft.world.level.biome.MobSpawnSettings;
+import net.minecraft.world.level.chunk.LevelChunk;
+
+import javax.annotation.Nullable;
+
+/**
+ * Regionalised {@code NaturalSpawner.SpawnState}. Only works if paper's per-player-mob-spawns is set to true.
+ */
+public class ShreddedPaperSpawnState extends NaturalSpawner.SpawnState {
+
+    private final ServerLevel level;
+
+    public ShreddedPaperSpawnState(final ServerLevel level, final int chunkCount) {
+        super(
+                chunkCount,
+                new Object2IntOpenHashMap<>(),
+                new PotentialCalculator(),
+                null
+        );
+        this.level = level;
+    }
+
+    public void tick(final RegionPos regionPos) {
+        for (int x = -1; x <= 1; x++) {
+            for (int z = -1; z <= 1; z++) {
+                this.tick(this.level.getChunkSource().tickingRegions.get(regionPos.add(x, z)));
+            }
+        }
+    }
+
+    private void tick(@Nullable final LevelChunkRegion region) {
+        if (region == null || !region.shouldTickSpawning(this.level.getServer().getTickCount())) return;
+
+        region.forEachTrackedEntity(entity -> {
+            // Copied from NaturalSpawner.createState
+            if (!(entity instanceof Mob mob && (mob.isPersistenceRequired() || mob.requiresCustomPersistence()))) {
+                MobCategory category = entity.getType().getCategory();
+                if (category != MobCategory.MISC) {
+                    // Paper start - Only count natural spawns
+                    if (!entity.level().paperConfig().entities.spawning.countAllMobsForSpawning &&
+                            !(entity.spawnReason == org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL ||
+                                    entity.spawnReason == org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.CHUNK_GEN)) {
+                        return;
+                    }
+                    // Paper end - Only count natural spawns
+                    BlockPos pos = entity.blockPosition();
+                    final LevelChunk chunk = this.level.getChunkIfLoaded(pos);
+                    if (chunk != null) {
+                        MobSpawnSettings naturalMobSpawns = level.environmentAttributes().getValue(EnvironmentAttributes.NATURAL_MOB_SPAWNS, pos);
+                        MobSpawnSettings.MobSpawnCost mobSpawnCost = naturalMobSpawns.getMobSpawnCost(entity.getType());
+                        if (mobSpawnCost != null) {
+                            spawnPotential.addCharge(entity.blockPosition(), mobSpawnCost.charge());
+                        }
+
+                        ((ServerLevel) chunk.getLevel()).getChunkSource().chunkMap.updatePlayerMobTypeMap(entity);
+                    }
+                }
+            }
+        });
+    }
+
+}
