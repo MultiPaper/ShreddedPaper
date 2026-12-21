@@ -2,6 +2,7 @@ package io.multipaper.shreddedpaper.region;
 
 import ca.spottedleaf.concurrentutil.executor.queue.PrioritisedTaskQueue;
 import ca.spottedleaf.moonrise.common.list.IteratorSafeOrderedReferenceSet;
+import ca.spottedleaf.moonrise.common.util.TickThread;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -28,6 +29,8 @@ import java.util.List;
 import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
@@ -47,7 +50,7 @@ public class LevelChunkRegion {
     public final List<TickingBlockEntity> pendingBlockEntityTickers = new ReferenceArrayList<>();
     private final ObjectOpenHashSet<Mob> navigatingMobs = new ObjectOpenHashSet<>();
     private final ObjectLinkedOpenHashSet<BlockEventData> blockEvents = new ObjectLinkedOpenHashSet<>();
-    private final Queue<PacketProcessor.ListenerAndPacket<?>> packets = new ConcurrentLinkedQueue<>();
+    private final AtomicBoolean hasPacketsToProcess = new AtomicBoolean(false);
     private int lastSpawningTick = -1;
     private volatile long lastAccessTick;
     public ArrayDeque<RedstoneTorchBlock.Toggle> redstoneUpdateInfos;
@@ -156,6 +159,16 @@ public class LevelChunkRegion {
         return this.players.isEmpty() ? List.of() : new ObjectArrayList<>(this.players);
     }
 
+    private synchronized List<ServerPlayer> getPlayersWithPacketsToProcess() {
+        final ObjectArrayList<ServerPlayer> result = new ObjectArrayList<>();
+        for (final ServerPlayer player : this.players) {
+            if (!player.packetsToProcess.isEmpty()) {
+                result.add(player);
+            }
+        }
+        return result;
+    }
+
     public synchronized void addNavigationMob(Mob mob) {
         this.navigatingMobs.add(mob);
     }
@@ -222,21 +235,30 @@ public class LevelChunkRegion {
     }
 
     public boolean hasPacketsToProcess() {
-        return !this.packets.isEmpty();
+        return this.hasPacketsToProcess.get();
     }
 
-    public <T extends PacketListener> void addPacketToProcess(final T listener, final Packet<T> packet) {
-        this.packets.add(new PacketProcessor.ListenerAndPacket<>(listener, packet));
+    /**
+     * @return true if there were no packets to process before this call.
+     */
+    public boolean setHasPacketToProcess() {
+        return !this.hasPacketsToProcess.getAndSet(true);
     }
 
-    public boolean processSinglePacket() {
-        final PacketProcessor.ListenerAndPacket<?> task = this.packets.poll();
-        if (task == null) {
-            return false;
+    public void executePackets(final BooleanSupplier hasTime) {
+        this.hasPacketsToProcess.set(false);
+
+        final List<ServerPlayer> players = this.getPlayersWithPacketsToProcess();
+        for (final ServerPlayer player : players) {
+            while (hasTime.getAsBoolean()) {
+                final PacketProcessor.ListenerAndPacket<?> task = player.packetsToProcess.poll();
+                if (task == null) {
+                    break;
+                }
+
+                task.handle();
+            }
         }
-
-        task.handle();
-        return true;
     }
 
     public boolean shouldTickSpawning(final int currentTick) {
@@ -261,7 +283,6 @@ public class LevelChunkRegion {
                 && trackedEntities.isEmpty()
                 && navigatingMobs.isEmpty()
                 && blockEvents.isEmpty()
-                && packets.isEmpty()
                 ;
     }
 }

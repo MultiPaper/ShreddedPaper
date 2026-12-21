@@ -118,7 +118,7 @@ public class ShreddedPaperChunkTicker {
 
             while (region.getInternalTaskQueue().executeTask()) ;
 
-            while (region.processSinglePacket()) ;
+            region.executePackets(() -> true);
 
             if (spawnState instanceof ShreddedPaperSpawnState shreddedSpawnState) shreddedSpawnState.tick(region.getRegionPos());
 
@@ -214,7 +214,7 @@ public class ShreddedPaperChunkTicker {
             level.getChunkSource().tickingRegions.forEachWithPacketToProcess(region -> {
                 if (!hasTime.getAsBoolean()) return;
                 level.chunkScheduler.getRegionLocker().tryLockNow(region.getRegionPos(), () -> {
-                    while (region.processSinglePacket()) ;
+                    region.executePackets(hasTime);
                 });
             });
         }

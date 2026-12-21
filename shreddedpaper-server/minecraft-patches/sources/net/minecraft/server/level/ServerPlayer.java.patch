@@ -1,8 +1,14 @@
 --- a/net/minecraft/server/level/ServerPlayer.java
 +++ b/net/minecraft/server/level/ServerPlayer.java
-@@ -23,6 +_,9 @@
+@@ -19,10 +_,15 @@
+ import java.util.Map;
+ import java.util.Optional;
+ import java.util.OptionalInt;
++import java.util.Queue;
+ import java.util.Set;
  import java.util.UUID;
  import java.util.concurrent.CompletableFuture;
++import java.util.concurrent.ConcurrentLinkedQueue;
  import java.util.stream.Collectors;
 +
 +import io.multipaper.shreddedpaper.ShreddedPaper;
@@ -10,11 +16,20 @@
  import net.minecraft.ChatFormatting;
  import net.minecraft.CrashReport;
  import net.minecraft.CrashReportCategory;
-@@ -256,6 +_,7 @@
+@@ -42,6 +_,7 @@
+ import net.minecraft.core.particles.BlockParticleOption;
+ import net.minecraft.core.particles.ParticleTypes;
+ import net.minecraft.nbt.CompoundTag;
++import net.minecraft.network.PacketProcessor;
+ import net.minecraft.network.PacketSendListener;
+ import net.minecraft.network.chat.ChatType;
+ import net.minecraft.network.chat.CommonComponents;
+@@ -256,6 +_,8 @@
      private @Nullable Entity camera;
      private boolean isChangingDimension;
      public boolean seenCredits = false;
 +    public boolean hasMaximumTrackerBypassPermission; // ShreddedPaper
++    public final Queue<PacketProcessor.ListenerAndPacket<?>> packetsToProcess = new ConcurrentLinkedQueue<>(); // ShreddedPaper
      private final ServerRecipeBook recipeBook;
      private @Nullable Vec3 levitationStartPos;
      private int levitationStartTime;

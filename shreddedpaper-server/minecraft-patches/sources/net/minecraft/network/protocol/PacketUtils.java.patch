@@ -36,8 +36,8 @@
 +
 +            final LevelChunkRegion region = gamePacketListener.player.level().getChunkSource().tickingRegions
 +                    .getOrCreate(RegionPos.forBlockPos(gamePacketListener.player.blockPosition()));
-+            final boolean wasEmpty = region.hasPacketsToProcess();
-+            region.addPacketToProcess(listener, packet);
++            gamePacketListener.player.packetsToProcess.add(new PacketProcessor.ListenerAndPacket<>(listener, packet));
++            final boolean wasEmpty = region.setHasPacketToProcess();
 +            if (wasEmpty) {
 +                LockSupport.unpark(packetProcessor.runningThread);
 +            }
