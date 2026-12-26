@@ -151,7 +151,7 @@
          // Paper end - optimise Folia entity scheduler
          // Paper end - Folia scheduler API
          io.papermc.paper.adventure.providers.ClickCallbackProviderImpl.ADVENTURE_CLICK_MANAGER.handleQueue(this.tickCount); // Paper
-@@ -1820,10 +_,25 @@
+@@ -1820,10 +_,34 @@
              this.processQueue.remove().run();
          }
  
@@ -162,6 +162,15 @@
 +            if (player.isRemoved()) {
 +                ShreddedPaper.runSync((ServerLevel) player.level(), player.chunkPosition(), () -> {
 +                    if (TickThread.isTickThreadFor(player)) {
++                        while (true) {
++                            final PacketProcessor.ListenerAndPacket<?> task = player.packetsToProcess.poll();
++                            if (task == null) {
++                                break;
++                            }
++
++                            task.handle();
++                        }
++
 +                        player.getBukkitEntity().taskScheduler.executeTick();
 +                        ShreddedPaperPlayerTicker.tickPlayer(player);
 +                    }
